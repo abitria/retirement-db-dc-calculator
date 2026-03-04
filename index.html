@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>퇴직연금 시뮬레이터</title>
+  <style>
+    :root{
+      --bg: #f4f7f6;
+      --card: #ffffffcc;
+      --card2: #ffffff;
+      --text: #1f2a2e;
+      --muted: #5b6b73;
+      --line: #dbe3e1;
+      --focus: #86b7b0;
+      --shadow: 0 10px 30px rgba(0,0,0,0.06);
+      --radius: 18px;
+      --good: #1e7a4a;
+      --bad: #b23b3b;
+    }
+    *{ box-sizing: border-box; }
+    body{
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple SD Gothic Neo","Noto Sans KR", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% 0%, #e7f2ef 0%, transparent 60%),
+        radial-gradient(1200px 600px at 80% 20%, #eaf3ff 0%, transparent 55%),
+        var(--bg);
+      min-height: 100svh;
+      padding: 18px;
+    }
+    .wrap{ max-width: 1180px; margin: 0 auto; }
+    header{
+      display:flex; align-items:flex-end; justify-content:space-between; gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1{ margin:0; font-size: 22px; letter-spacing:-0.3px; }
+    .badge{
+      font-size: 12px; color: var(--muted);
+      padding: 6px 10px; border: 1px solid var(--line);
+      border-radius: 999px; background: #fff;
+    }
+
+    .card{
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(6, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    /* ===== [ADD] 입력 영역: 그룹별 행 ===== */
+    .groups{ display: grid; gap: 12px; }
+
+    .group{
+      background: #ffffffcc;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .group-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .group-title{
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .group-desc{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row{
+      display: grid;
+      grid-template-columns: repeat(6, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 980px){
+      .row{ grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+    }
+
+    /* ===== [ADD] 결과 카드: 4개 비교 한 줄 ===== */
+    .summary.compare{
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .pill .delta{
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .pill .delta.good{ color: var(--good); }
+    .pill .delta.bad{ color: var(--bad); }
+
+    @media (max-width: 980px){
+      .summary.compare{ grid-template-columns: 1fr; }
+    }
+    .field label{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input, .field select{
+      width:100%;
+      padding: 12px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card2);
+      font-size: 14px;
+      outline: none;
+      transition: border .15s ease, box-shadow .15s ease;
+    }
+    .field input:focus, .field select:focus{
+      border-color: var(--focus);
+      box-shadow: 0 0 0 4px rgba(134,183,176,0.18);
+    }
+    .field input[readonly]{
+      background: #f8fbfa;
+      color: #2e3a40;
+    }
+
+    .actions{
+      display:flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items:center;
+    }
+    button{
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      cursor:pointer;
+      font-size: 14px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+      transition: transform .05s ease, background .15s ease;
+    }
+    button:active{ transform: translateY(1px); }
+    button:hover{ background:#fbfdfc; }
+    .toggle{ color: var(--muted); background:#ffffff; }
+
+    .summary{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .pill{
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.04);
+      min-height: 88px;
+    }
+    .pill .k{ font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .pill .v{ font-size: 18px; font-weight: 800; letter-spacing: -0.2px; }
+    .pill .s{ margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+    .hint{
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .hint b{ color: #2a3940; }
+
+    .table-wrap{
+      margin-top: 14px;
+      overflow:auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:#fff;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.04);
+    }
+    table{
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1040px;
+    }
+    thead th{
+      position: sticky;
+      top: 0;
+      background: #f7fbfa;
+      z-index: 1;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      color: #334047;
+      letter-spacing: .2px;
+    }
+    th, td{
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 1px solid #eef3f2;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    th:first-child, td:first-child{ text-align:center; }
+    tbody tr:hover{ background: #fbfefd; }
+
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tag.good{ color: var(--good); border-color: rgba(30,122,74,.25); }
+    .tag.bad{ color: var(--bad); border-color: rgba(178,59,59,.25); }
+
+    /* ===== [ADD] 추천 이동 시점 강조 블록 ===== */
+    .reco{
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.04);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* 화면 상단에서 계속 보이게(원치 않으면 이 블록 삭제) */
+    .reco.sticky{
+      position: sticky;
+      top: 12px;
+      z-index: 5;
+    }
+
+    .reco .left{
+      display:flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 240px;
+    }
+
+    .reco .title{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .reco .value{
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.2px;
+    }
+
+    .reco .desc{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .reco .chips{
+      display:flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 강한 강조(좋음/주의) */
+    .reco.good{
+      border-color: rgba(30,122,74,.35);
+      box-shadow: 0 14px 32px rgba(30,122,74,0.08);
+    }
+    .reco.good .value{ color: var(--good); }
+    .reco.good .chip{ border-color: rgba(30,122,74,.25); }
+
+    .reco.bad{
+      border-color: rgba(178,59,59,.35);
+      box-shadow: 0 14px 32px rgba(178,59,59,0.08);
+    }
+    .reco.bad .value{ color: var(--bad); }
+    .reco.bad .chip{ border-color: rgba(178,59,59,.25); }
+
+    @media (max-width: 980px){
+      .reco{
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .reco .chips{ justify-content: flex-start; }
+    }
+
+    @media (max-width: 980px){
+      .grid{ grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+      .summary{ grid-template-columns: 1fr; }
+      body{ padding: 14px; }
+      table{ min-width: 980px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <h1>퇴직연금 시뮬레이터</h1>
+      
+    </header>
+
+    <div class="card">
+        <div class="groups">
+
+          <!-- 1) 기간/공통 -->
+          <section class="group">
+            <div class="group-head">
+              <div class="group-title">기간 · 공통</div>
+              <div class="group-desc"></div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="totalYears">총 근속기간(년)</label>
+                <input id="totalYears" type="number" inputmode="numeric" min="1" step="1" value="30" />
+              </div>
+
+              <div class="field">
+                <label for="currentYears">현재 근속(년)</label>
+                <input id="currentYears" type="number" inputmode="numeric" min="1" step="1" value="12" />
+              </div>
+
+              <div class="field">
+                <label for="timing">납입/수익 적용</label>
+                <input id="timing" type="text" value="연초 납입 → 1년 수익" readonly />
+              </div>
+
+              <div class="field">
+                <label for="dcRate">DC 기대수익률(%)</label>
+                <input id="dcRate" type="number" inputmode="decimal" step="0.01" value="10" />
+              </div>
+
+              <div class="field">
+                <label for="avgWageMode">DB 평균임금(단순화)</label>
+                <select id="avgWageMode">
+                  <option value="salaryOnly">연봉만 반영(성과급 제외)</option>
+                  <option value="salaryPlusBonus" selected>연봉 + 성과급/12 반영</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="bonusGrowthMode">성과급 전망</label>
+                <select id="bonusGrowthMode">
+                  <option value="trackSalary" selected>성과급도 연봉상승률만큼 증가</option>
+                  <option value="flat">성과급 고정(현재 수준 유지)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2) 연봉상승률(CAGR) -->
+          <section class="group">
+            <div class="group-head">
+              <div class="group-title">연봉상승률 계산(과거연봉은 2년차부터(성과급때문에))</div>
+              <div class="group-desc"></div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="pastSalary">과거연봉(원)</label>
+                <input id="pastSalary" type="text" inputmode="numeric" pattern="[0-9]*" value="40,000,000" />
+              </div>
+
+              <div class="field">
+                <label for="currentSalary">현재연봉(원)</label>
+                <input id="currentSalary" type="text" inputmode="numeric" pattern="[0-9]*" value="65,000,000" />
+              </div>
+
+              <div class="field">
+                <label for="tenureYears">현재근속기간</label>
+                <input id="tenureYears" type="number" inputmode="numeric" min="1" step="1" value="10" />
+              </div>
+
+              <div class="field">
+                <label for="salaryGrowth">연봉상승률(CAGR, %)</label>
+                <input id="salaryGrowth" type="text" value="-" readonly />
+              </div>
+
+              <div></div><div></div>
+            </div>
+          </section>
+
+          <!-- 3) 성과급 2년치 -->
+          <section class="group">
+            <div class="group-head">
+              <div class="group-title">성과급 + 연차수당</div>
+              <div class="group-desc"></div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="bonusLast">성과급+연차수당(작년)</label>
+                <input id="bonusLast" type="text" inputmode="numeric" pattern="[0-9]*" value="12,000,000" />
+              </div>
+
+              <div class="field">
+                <label for="bonusThis">성과급+연차수당(올해)</label>
+                <input id="bonusThis" type="text" inputmode="numeric" pattern="[0-9]*" value="24,000,000" />
+              </div>
+
+              <div class="field">
+                <label for="recommendInline">추천 이동 시점</label>
+                <input id="recommendInline" type="text" value="-" readonly />
+              </div>
+
+              <div></div><div></div><div></div>
+            </div>
+          </section>
+
+          <!-- 4) DC 납입 규칙 -->
+          <section class="group">
+            <div class="group-head">
+              <div class="group-title">DC 납입 규칙</div>
+              <div class="group-desc"></div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="dcContribMode">DC 납입</label>
+                <select id="dcContribMode">
+                  <option value="salaryOver12" selected>연봉의 1/12</option>
+                  <option value="custom">직접 입력(연 납입액)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="customContrib">직접입력 연 납입액(원)</label>
+                <input id="customContrib" type="text" inputmode="numeric" pattern="[0-9]*" value="0" />
+              </div>
+
+              <div></div><div></div><div></div><div></div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- ===== [ADD] 추천 이동 시점 강조 블록 ===== -->
+      <div id="recoBox" class="reco sticky">
+        <div class="left">
+          <div class="title">추천 이동 시점</div>
+          <div class="value" id="recoValue">-</div>
+          <div class="desc" id="recoDesc">성과급 2년치 기반으로 단순 추천</div>
+        </div>
+
+        <div class="chips">
+          <span class="chip" id="recoReason1">-</span>
+          <span class="chip" id="recoReason2">-</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="runBtn" type="button">계산하기</button>
+        <button id="autoBtn" type="button" class="toggle" aria-pressed="true">자동 계산: ON</button>
+        <button id="resetBtn" type="button" class="toggle">기본값</button>
+
+        <span id="recommendTag" class="tag">추천 이동 시점: -</span>
+      </div>
+
+      <div class="summary compare">
+        <div class="pill">
+          <div class="k">DB 유지 최종(추정)</div>
+          <div class="v" id="outDB">-</div>
+          <div class="s" id="outDBSub">-</div>
+        </div>
+
+        <div class="pill">
+          <div class="k">전환 후 DC 최종(추정)</div>
+          <div class="v" id="outSwitch">-</div>
+          <div class="s" id="outSwitchSub">-</div>
+          <div class="delta" id="deltaSwitch">-</div>
+        </div>
+
+        <div class="pill">
+          <div class="k">신입부터 DC 최종(추정)</div>
+          <div class="v" id="outFromStart">-</div>
+          <div class="s" id="outFromStartSub">-</div>
+          <div class="delta" id="deltaFromStart">-</div>
+        </div>
+      </div>
+
+  <div class="pill">
+    <div class="k">DC 우위 지표</div>
+    <div class="v" id="advIndex">-</div>
+    <div class="s">= DC 기대수익률 − 연봉상승률(CAGR)</div>
+    <div class="delta" id="advMsg">-</div>
+  </div>
+</div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>연차</th>
+              <th>예상 연봉</th>
+              <th>예상 성과급</th>
+              <th>DC 연 납입액</th>
+              <th>DC(신입부터) 추정 퇴직금</th>
+              <th>DB유지 추정 퇴직금</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- utils ----------
+    const nf0 = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
+
+    function clamp(n, min, max){ return Math.min(max, Math.max(min, n)); }
+
+    function parseMoney(input){
+      const cleaned = String(input).replace(/[^\d]/g, "");
+      const val = Number(cleaned);
+      return Number.isFinite(val) ? val : NaN;
+    }
+
+    // 입력 중 콤마 + 커서 최대한 보존
+    function formatMoneyWhileTyping(inputEl){
+      const raw = inputEl.value;
+      const cursor = inputEl.selectionStart ?? raw.length;
+
+      const leftPart = raw.slice(0, cursor);
+      const digitsLeft = leftPart.replace(/[^\d]/g, "").length;
+
+      const digits = raw.replace(/[^\d]/g, "");
+      if (digits.length === 0){ inputEl.value = ""; return; }
+
+      const formatted = nf0.format(Number(digits));
+      inputEl.value = formatted;
+
+      let pos = 0, seen = 0;
+      while (pos < formatted.length){
+        if (/\d/.test(formatted[pos])) seen++;
+        if (seen >= digitsLeft) break;
+        pos++;
+      }
+      const newPos = digitsLeft === 0 ? 0 : Math.min(pos + 1, formatted.length);
+      inputEl.setSelectionRange(newPos, newPos);
+    }
+
+    // 포커스 시 "기존값 삭제" (매번)
+    function clearOnFocus(el){
+      el.addEventListener("focus", () => {
+        if (el.hasAttribute("readonly") || el.disabled) return;
+        el.value = "";
+      });
+    }
+
+    function calcCAGR(pastSalary, currentSalary, years){
+      if (!(pastSalary > 0) || !(currentSalary > 0) || !(years > 0)) return NaN;
+      return Math.pow(currentSalary / pastSalary, 1 / years) - 1;
+    }
+
+    // 평균임금(월) 단순화
+    function avgMonthlyWage(annualSalary, annualBonus, mode){
+      if (mode === "salaryOnly") return (annualSalary / 12);
+      return (annualSalary / 12) + (annualBonus / 12);
+    }
+
+    function projectBonus(baseBonus, growth, yearIndexFromCurrent, mode){
+      // yearIndexFromCurrent: 0 = 현재, 1 = 내년, ...
+      if (!(baseBonus >= 0)) return 0;
+      if (mode === "flat") return baseBonus;
+      // trackSalary
+      return baseBonus * Math.pow(1 + growth, yearIndexFromCurrent);
+    }
+
+    function dcContribution(annualSalary, dcContribMode, customContrib){
+      if (dcContribMode === "custom"){
+        return Math.max(0, customContrib || 0);
+      }
+      return Math.max(0, annualSalary / 12);
+    }
+
+    // DC 적립: 연초 납입 후 1년 수익
+    function accumulateDC({startBalance, yearsCount, getContributionAtYear, rate}){
+      let bal = startBalance;
+      for (let i = 1; i <= yearsCount; i++){
+        const c = getContributionAtYear(i);
+        bal = (bal + c) * (1 + rate);
+      }
+      return bal;
+    }
+
+    // ---------- inputs ----------
+    function getInputs(){
+      const totalYears = Math.trunc(Number(document.getElementById("totalYears").value));
+      const currentYears = Math.trunc(Number(document.getElementById("currentYears").value));
+      const dcRatePct = Number(document.getElementById("dcRate").value);
+
+      const pastSalary = parseMoney(document.getElementById("pastSalary").value);
+      const currentSalary = parseMoney(document.getElementById("currentSalary").value);
+      const tenureYears = Math.trunc(Number(document.getElementById("tenureYears").value));
+
+      const bonusLast = parseMoney(document.getElementById("bonusLast").value);
+      const bonusThis = parseMoney(document.getElementById("bonusThis").value);
+
+      const bonusGrowthMode = document.getElementById("bonusGrowthMode").value;
+      const avgWageMode = document.getElementById("avgWageMode").value;
+
+      const dcContribMode = document.getElementById("dcContribMode").value;
+      const customContrib = parseMoney(document.getElementById("customContrib").value);
+
+      const safeTotal = Number.isFinite(totalYears) ? clamp(totalYears, 1, 200) : 30;
+      const safeCurrent = Number.isFinite(currentYears) ? clamp(currentYears, 1, safeTotal) : Math.min(12, safeTotal);
+      const safeRate = Number.isFinite(dcRatePct) ? (dcRatePct / 100) : 0.10;
+
+      const g = calcCAGR(pastSalary, currentSalary, tenureYears);
+      const safeGrowth = Number.isFinite(g) ? g : 0;
+
+      const safeBonusLast = Number.isFinite(bonusLast) ? bonusLast : 0;
+      const safeBonusThis = Number.isFinite(bonusThis) ? bonusThis : 0;
+
+      const safeCustomContrib = Number.isFinite(customContrib) ? customContrib : 0;
+
+      return {
+        totalYears: safeTotal,
+        currentYears: safeCurrent,
+        dcRate: safeRate,
+        growth: safeGrowth,
+        currentSalary: Number.isFinite(currentSalary) ? currentSalary : 0,
+        bonusLast: safeBonusLast,
+        bonusThis: safeBonusThis,
+        bonusGrowthMode,
+        avgWageMode,
+        dcContribMode,
+        customContrib: safeCustomContrib
+      };
+    }
+
+    // ---------- core ver3 ----------
+    function run(){
+      const inp = getInputs();
+
+      // CAGR 표시
+      const growthPretty = (inp.growth * 100).toFixed(2) + "%";
+      document.getElementById("salaryGrowth").value = Number.isFinite(inp.growth) ? growthPretty : "-";
+
+      // 추천 이동 시점(성과급 2년치 기준, “성과급 기여 퇴직금” 큰 해)
+      // 작년: (bonusLast/12)*(currentYears-1), 올해: (bonusThis/12)*(currentYears)
+      const yLast = Math.max(1, inp.currentYears - 1);
+      const bonusImpactLast = (inp.bonusLast / 12) * yLast;
+      const bonusImpactThis = (inp.bonusThis / 12) * inp.currentYears;
+
+      let recommended = "올해(지금)";
+      let switchYears = inp.currentYears;
+      let switchBonus = inp.bonusThis;
+
+      if (bonusImpactLast > bonusImpactThis){
+        recommended = "작년이 더 유리(참고)";
+        // 현실적으로는 “작년에 했어야 더 좋았던 케이스”를 알려주되,
+        // 시뮬은 '지금 전환'을 기본으로 비교(사용자가 이해하기 쉬움)
+        switchYears = inp.currentYears;
+        switchBonus = inp.bonusThis;
+      }
+
+      const tag = document.getElementById("recommendTag");
+      tag.textContent = `추천 이동 시점: ${recommended}`;
+      document.getElementById("recommendInline").value = recommended;
+      // ===== [ADD] 추천 박스(가시성 높은 UI) 업데이트 =====
+      const recoBox = document.getElementById("recoBox");
+      const recoValue = document.getElementById("recoValue");
+      const recoDesc = document.getElementById("recoDesc");
+      const r1 = document.getElementById("recoReason1");
+      const r2 = document.getElementById("recoReason2");
+
+      // 핵심 텍스트
+      recoValue.textContent = recommended;
+
+      
+      // 설명 문구
+      recoDesc.textContent =
+        (bonusImpactThis >= bonusImpactLast)
+          ? "올해 기준 평균임금(성과급) 효과가 더 큼 → 전환에 유리"
+          : "작년이 더 컸음(참고). 현재는 ‘지금 전환’ 기준으로 비교";
+
+      // 색상 클래스(강하게)
+      recoBox.classList.remove("good","bad");
+      recoBox.classList.add(bonusImpactThis >= bonusImpactLast ? "good" : "bad");
+      tag.classList.remove("good","bad");
+      if (bonusImpactThis >= bonusImpactLast) tag.classList.add("good");
+      else tag.classList.add("bad");
+
+      // 연봉/성과급 경로 만들기 (현재를 기준으로 앞으로만 예측)
+      // year t: 1..totalYears (회사 생활 전체)
+      // 현재는 currentYears년차라고 가정. 연봉은 현재연봉을 currentYears년차에 해당하도록 맞춤.
+      // 과거 구간(1..currentYears)은 단순히 역산(현재연봉을 growth로 나눔).
+      const salaries = [];
+      const bonuses = [];
+      for (let t = 1; t <= inp.totalYears; t++){
+        const diffFromCurrent = t - inp.currentYears; // 음수면 과거, 양수면 미래
+        const annualSalary = inp.currentSalary * Math.pow(1 + inp.growth, diffFromCurrent);
+        salaries.push(annualSalary);
+
+        // 성과급: '올해 성과급'을 currentYears에 대응시키고, 나머지는 growth/고정으로 단순화
+        // 단, 직전년도는 사용자가 입력한 bonusLast를 그대로 사용(2년치 반영)
+        let annualBonus;
+        if (t === inp.currentYears - 1) annualBonus = inp.bonusLast;
+        else if (t === inp.currentYears) annualBonus = inp.bonusThis;
+        else {
+          const idxFromCurrent = Math.max(0, t - inp.currentYears); // 미래만 성장 적용
+          annualBonus = projectBonus(inp.bonusThis, inp.growth, idxFromCurrent, inp.bonusGrowthMode);
+        }
+        bonuses.push(Math.max(0, annualBonus));
+      }
+
+      // ---- 시나리오 1) DB 유지: 퇴사 시점 DB 퇴직금(추정) ----
+      const endSalary = salaries[inp.totalYears - 1];
+      const endBonus  = bonuses[inp.totalYears - 1];
+      const endAvgMonthly = avgMonthlyWage(endSalary, endBonus, inp.avgWageMode);
+      const finalDB = endAvgMonthly * inp.totalYears;
+
+      // ---- 시나리오 2) 지금 전환(추천) 후 DC 운용 ----
+      // 전환 시점의 DB 누적(추정) = avgMonthlyWage(전환년도 연봉/성과급) * 전환근속
+      const swSalary = salaries[switchYears - 1];
+      const swBonus  = bonuses[switchYears - 1];
+      const swAvgMonthly = avgMonthlyWage(swSalary, swBonus, inp.avgWageMode);
+      const estimatedDBAtSwitch = swAvgMonthly * switchYears;
+
+      // 전환 후 남은 기간
+      const remainingYears = inp.totalYears - switchYears;
+
+      // 전환 후 DC 적립 (전환 시점에 일시금 들어가고, 이후 매년 납입)
+      const finalSwitch = accumulateDC({
+        startBalance: estimatedDBAtSwitch,
+        yearsCount: remainingYears,
+        rate: inp.dcRate,
+        getContributionAtYear: (i) => {
+          const yearIndex = switchYears + i; // 실제 근속 연도
+          const annualSalary = salaries[yearIndex - 1];
+          const c = dcContribution(annualSalary, inp.dcContribMode, inp.customContrib);
+          return c;
+        }
+      });
+
+      // ---- 시나리오 3) 신입부터 DC였으면? ----
+      const finalFromStart = accumulateDC({
+        startBalance: 0,
+        yearsCount: inp.totalYears,
+        rate: inp.dcRate,
+        getContributionAtYear: (t) => {
+          const annualSalary = salaries[t - 1];
+          const c = dcContribution(annualSalary, inp.dcContribMode, inp.customContrib);
+          return c;
+        }
+      });
+
+      // 출력
+      const diffSwitchVsDB = finalSwitch - finalDB;
+      const diffFromStartVsDB = finalFromStart - finalDB;
+
+      document.getElementById("outDB").textContent = nf0.format(Math.trunc(finalDB)) + " 원";
+      document.getElementById("outDBSub").textContent =
+        `퇴사 시점 평균임금(월)≈ ${nf0.format(Math.trunc(endAvgMonthly))}원 × ${inp.totalYears}년`;
+
+      document.getElementById("outSwitch").textContent = nf0.format(Math.trunc(finalSwitch)) + " 원";
+      document.getElementById("outSwitchSub").textContent =
+        `전환 시 DB추정 ${nf0.format(Math.trunc(estimatedDBAtSwitch))}원 → DC ${ (inp.dcRate*100).toFixed(2) }% 운용, 차이 ${diffSwitchVsDB >= 0 ? "+" : ""}${nf0.format(Math.trunc(diffSwitchVsDB))}원`;
+
+      document.getElementById("outFromStart").textContent = nf0.format(Math.trunc(finalFromStart)) + " 원";
+      document.getElementById("outFromStartSub").textContent =
+        `DB유지 대비 ${diffFromStartVsDB >= 0 ? "+" : ""}${nf0.format(Math.trunc(diffFromStartVsDB))}원`;
+
+      // [ADD] delta(차이) 표시
+      const d1 = document.getElementById("deltaSwitch");
+      d1.textContent = `DB 대비 ${diffSwitchVsDB >= 0 ? "+" : ""}${nf0.format(Math.trunc(diffSwitchVsDB))}원`;
+      d1.classList.toggle("good", diffSwitchVsDB >= 0);
+      d1.classList.toggle("bad", diffSwitchVsDB < 0);
+
+      const d2 = document.getElementById("deltaFromStart");
+      d2.textContent = `DB 대비 ${diffFromStartVsDB >= 0 ? "+" : ""}${nf0.format(Math.trunc(diffFromStartVsDB))}원`;
+      d2.classList.toggle("good", diffFromStartVsDB >= 0);
+      d2.classList.toggle("bad", diffFromStartVsDB < 0);
+
+      // [ADD] DC 우위 지표 = DC 기대수익률 - 연봉상승률
+      const adv = inp.dcRate - inp.growth;
+      document.getElementById("advIndex").textContent = (adv * 100).toFixed(2) + "%";
+
+      const advMsg = document.getElementById("advMsg");
+      if (adv > 0) {
+        advMsg.textContent = "장기적으로 DC가 유리할 가능성 ↑";
+        advMsg.classList.add("good");
+        advMsg.classList.remove("bad");
+      } else if (adv < 0) {
+        advMsg.textContent = "DB가 유리할 가능성 ↑";
+        advMsg.classList.add("bad");
+        advMsg.classList.remove("good");
+      } else {
+        advMsg.textContent = "비슷한 수준";
+        advMsg.classList.remove("good","bad");
+      }
+      // 표 생성(신입부터 DC 잔고 경로 + 해당 연도 DB 추정치)
+      let dcBal = 0;
+      const rowsHtml = [];
+      for (let t = 1; t <= inp.totalYears; t++){
+        const annualSalary = salaries[t - 1];
+        const annualBonus = bonuses[t - 1];
+        const c = dcContribution(annualSalary, inp.dcContribMode, inp.customContrib);
+
+        dcBal = (dcBal + c) * (1 + inp.dcRate);
+
+        const avgM = avgMonthlyWage(annualSalary, annualBonus, inp.avgWageMode);
+        const dbAtT = avgM * t;
+
+        rowsHtml.push(`
+          <tr>
+            <td>${t}</td>
+            <td>${nf0.format(Math.trunc(annualSalary))}</td>
+            <td>${nf0.format(Math.trunc(annualBonus))}</td>
+            <td>${nf0.format(Math.trunc(c))}</td>
+            <td>${nf0.format(Math.trunc(dcBal))}</td>
+            <td>${nf0.format(Math.trunc(dbAtT))}</td>
+          </tr>
+        `);
+      }
+      document.getElementById("tbody").innerHTML = rowsHtml.join("");
+    }
+
+    // ---------- wiring ----------
+    const runBtn = document.getElementById("runBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const autoBtn = document.getElementById("autoBtn");
+
+    let auto = true;
+
+    runBtn.addEventListener("click", run);
+    autoBtn.addEventListener("click", () => {
+      auto = !auto;
+      autoBtn.textContent = `자동 계산: ${auto ? "ON" : "OFF"}`;
+      autoBtn.setAttribute("aria-pressed", String(auto));
+      if (auto) run();
+    });
+
+    // money inputs: typing commas + focus clear
+    const moneyIds = ["pastSalary","currentSalary","bonusLast","bonusThis","customContrib"];
+    moneyIds.forEach(id => {
+      const el = document.getElementById(id);
+      clearOnFocus(el);
+      el.addEventListener("input", () => {
+        formatMoneyWhileTyping(el);
+        if (auto) run();
+      });
+    });
+
+    // numeric/select inputs: focus clear + auto run
+    const simpleIds = ["totalYears","currentYears","dcRate","tenureYears"];
+    simpleIds.forEach(id => {
+      const el = document.getElementById(id);
+      clearOnFocus(el);
+      el.addEventListener("input", () => { if (auto) run(); });
+    });
+
+    ["bonusGrowthMode","avgWageMode","dcContribMode"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("change", () => { if (auto) run(); });
+    });
+
+    // reset
+    resetBtn.addEventListener("click", () => {
+      document.getElementById("totalYears").value = 30;
+      document.getElementById("currentYears").value = 12;
+      document.getElementById("dcRate").value = 10;
+      document.getElementById("bonusGrowthMode").value = "trackSalary";
+      document.getElementById("avgWageMode").value = "salaryPlusBonus";
+
+      document.getElementById("pastSalary").value = "40,000,000";
+      document.getElementById("currentSalary").value = "80,000,000";
+      document.getElementById("tenureYears").value = 10;
+
+      document.getElementById("bonusLast").value = "12,000,000";
+      document.getElementById("bonusThis").value = "24,000,000";
+
+      document.getElementById("dcContribMode").value = "salaryOver12";
+      document.getElementById("customContrib").value = "0";
+
+      // 초기 포맷
+      moneyIds.forEach(id => formatMoneyWhileTyping(document.getElementById(id)));
+      run();
+    });
+
+    // 초기 포맷 + 1회 실행
+    moneyIds.forEach(id => formatMoneyWhileTyping(document.getElementById(id)));
+    run();
+  </script>
+</body>
+</html>
